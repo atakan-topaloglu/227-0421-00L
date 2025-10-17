@@ -1,3 +1,7 @@
+# Name: Atakan Topaloğlu
+# Student ID: 25-950-817
+# Email: atopaloglu@ethz.ch
+
 #!/usr/bin/env python3
 # Copyright 2019 Christian Henning
 #
@@ -107,10 +111,10 @@ class LinearFunction(Function):
         """
         ctx.save_for_backward(A, W, b)
 
-        raise NotImplementedError('TODO implement')
-        # Z = ...
-
-        # return Z
+        Z = A.matmul(W.t())
+        if b is not None:
+            Z += b.unsqueeze(0).expand_as(Z) # add batch dim and expand bias to match shape of Z
+        return Z
 
     @staticmethod
     def backward(ctx, grad_Z):
@@ -167,14 +171,13 @@ class LinearFunction(Function):
         # We only need to compute gradients for tensors that are flagged to
         # require gradients!
         if ctx.needs_input_grad[0]:
-            raise NotImplementedError('TODO implement')
-            # grad_A = ...
+            grad_A = grad_Z.matmul(W)
         if ctx.needs_input_grad[1]:
-            raise NotImplementedError('TODO implement')
-            # grad_W = ...
+            # grad_W = grad_Z.T @ A
+            grad_W = grad_Z.t().matmul(A)
         if b is not None and ctx.needs_input_grad[2]:
-            raise NotImplementedError('TODO implement')
-            # grad_b = ...
+            # grad_b = sum over batch dimension
+            grad_b = grad_Z.sum(0)
 
         return grad_A, grad_W, grad_b
 
@@ -237,10 +240,9 @@ class SigmoidFunction(Function):
         """
         ctx.save_for_backward(Z)
 
-        raise NotImplementedError('TODO implement')
-        # A = ...
-
-        # return A
+        A = torch.sigmoid(Z)
+        ctx.save_for_backward(A) # save A for backward pass
+        return A
 
     @staticmethod
     def backward(ctx, grad_A):
@@ -278,14 +280,15 @@ class SigmoidFunction(Function):
                 returned for the corresponding Tensor.
         """
         Z, = ctx.saved_tensors
+        A, = ctx.saved_tensors
 
         grad_Z = None
 
         # We only need to compute gradients for tensors that are flagged to
         # require gradients!
         if ctx.needs_input_grad[0]:
-            raise NotImplementedError('TODO implement')
-            # grad_Z = ...
+            sigmoid_prime = A * (1 - A) # sigmoid prime is the derivative of the sigmoid function
+            grad_Z = grad_A * sigmoid_prime
 
         return grad_Z
 
@@ -334,10 +337,10 @@ class MSELossFunction(Function):
         """
         ctx.save_for_backward(A, T)
 
-        raise NotImplementedError('TODO implement')
-        # L = ...
+        
+        L = 0.5 * torch.mean(torch.sum((A - T) ** 2, dim=1)) # dim1 for batch dim
 
-        # return L
+        return L
 
     @staticmethod
     def backward(ctx, grad_L):
@@ -384,15 +387,14 @@ class MSELossFunction(Function):
 
         # We only need to compute gradients for tensors that are flagged to
         # require gradients!
+        batch_size = A.shape[0]
         if ctx.needs_input_grad[0]:
-            raise NotImplementedError('TODO implement')
-            # grad_A = ...
+            grad_A = grad_L * (1 / batch_size) * (A - T)
 
         if ctx.needs_input_grad[1]:
-            raise NotImplementedError('TODO implement')
-            # grad_T = ...
+            grad_T = grad_L * (1 / batch_size) * (T - A)
 
-        # return grad_A, grad_T
+        return grad_A, grad_T
 
 mse_loss = MSELossFunction.apply
 """An alias for using class :class:`MSELossFunction`."""

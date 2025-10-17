@@ -1,3 +1,7 @@
+# Name: Atakan Topaloğlu
+# Student ID: 25-950-817
+# Email: atopaloglu@ethz.ch
+
 #!/usr/bin/env python3
 # Copyright 2020 Alexander Meulemans
 #
@@ -99,10 +103,11 @@ class LinearFunctionFA(Function):
         """
         ctx.save_for_backward(A, W, B, b)
 
-        raise NotImplementedError('TODO implement')
-        # Z = ...
+        Z = A.matmul(W.t())
+        if b is not None:
+            Z += b.unsqueeze(0).expand_as(Z) # same as for backprop
 
-        # return Z
+        return Z
 
     @staticmethod
     def backward(ctx, grad_Z):
@@ -165,14 +170,11 @@ class LinearFunctionFA(Function):
         # We only need to compute gradients for tensors that are flagged to
         # require gradients!
         if ctx.needs_input_grad[0]:
-            raise NotImplementedError('TODO implement')
-            # grad_A = ...
+            grad_A = grad_Z.matmul(B.t()) # Instead of using W to propagate the error back to A, use fixed random matrix B
         if ctx.needs_input_grad[1]:
-            raise NotImplementedError('TODO implement')
-            # grad_W = ...
+            grad_W = grad_Z.t().matmul(A)
         if b is not None and ctx.needs_input_grad[3]:
-            raise NotImplementedError('TODO implement')
-            # grad_b = ...
+            grad_b = grad_Z.sum(0)
 
         return grad_A, grad_W, grad_B, grad_b
 
